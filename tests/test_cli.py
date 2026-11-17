@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+import yaml
+
+from mute_sampler.cli import _apply, _parse
+
+
+def test_the_config_and_the_flags_use_the_same_names(tmp_path):
+
+    config = tmp_path / "run.yaml"
+    config.write_text(yaml.safe_dump({"n_sample": 500, "seed": 7, "radius": 250.0}))
+
+    from_config = _parse([str(config)])
+    from_flags = _parse(["--n-sample", "500", "--seed", "7", "--radius", "250.0"])
+
+    assert from_config["n_sample"] == from_flags["n_sample"] == 500
+    assert from_config["seed"] == from_flags["seed"] == 7
+    assert from_config["radius"] == from_flags["radius"] == 250.0
+
+
+def test_a_flag_overrides_the_config(tmp_path):
+
+    config = tmp_path / "run.yaml"
+    config.write_text(yaml.safe_dump({"n_sample": 500, "seed": 7}))
+
+    result = _parse([str(config), "--seed", "99"])
+
+    assert result["seed"] == 99
+    assert result["n_sample"] == 500
+
+
+def test_the_defaults_come_from_the_setters():
+
+    import mute_sampler.constants as mtsc
+
+    mtsc.clear()
+
+    result = _parse([])
+
+    assert result["n_sample"] == mtsc.get_n_sample()
+    assert result["seed"] == mtsc.get_seed()
+    assert result["volume"] == mtsc.get_volume()
+    # daemonflux is the mute_sampler choice. The rest are left for MUTE to
+    # default, so that mute_sampler cannot drift away from it.
+
+    assert result["model"] == "daemonflux"
+
+    for key in ("primary_model", "interaction_model", "atmosphere", "location"):
+        assert result[key] is None
+
+
+def test_the_mceq_options_parse():
+
+    result = _parse(
+        [
+            "--model",
+            "mceq",
+            "--primary-model",
+            "h3a",
+            "--interaction-model",
+            "qgsjetii04",
+            "--location",
+            "SanGrasso",
+            "--atmosphere",
+            "msis00",
+            "--month",
+            "July",
+        ]
+    )
+
+    assert result["primary_model"] == "h3a"
+    assert result["interaction_model"] == "qgsjetii04"
+    assert result["location"] == "SanGrasso"
+    assert result["month"] == "July"
+
+
+def test_a_location_can_be_given_as_coordinates():
+
+    # MCEq takes a (latitude, longitude) pair for a site it does not name
+
+    result = _parse(["--location", "46.472,-81.187"])
+
+    assert result["location"] == (46.472, -81.187)
+
+
+def test_unset_flux_options_are_left_to_mute():
+
+    from mute_sampler.cli import _flux_kwargs
+
+    result = _flux_kwargs(_parse([]))
+
+    # Only what mute_sampler chose, so MUTE applies the defaults it has
+
+    assert result == {"model": "daemonflux"}
+
+
+def test_mute_options_are_not_checked_here():
+
+    # MUTE accepts or refuses the values. A name mute_sampler does not
+    # recognise has to pass through rather than be rejected at the door.
+
+    result = _parse(["--primary-model", "something_new", "--overburden", "lake"])
+
+    assert result["primary_model"] == "something_new"
+    assert result["overburden"] == "lake"
+
+
+def test_the_flux_options_reach_mute():
+
+    from mute_sampler.cli import _flux_kwargs
+
+    result = _flux_kwargs(
+        _parse(["--model", "mceq", "--primary-model", "gst3", "--month", "January"])
+    )
+
+    assert result["model"] == "mceq"
+    assert result["primary_model"] == "gst3"
+    assert result["month"] == "January"
+    assert "n_sample" not in result
+
+
+def test_apply_reaches_both_constants_modules():
+
+    import mute.constants as mtc
+
+    import mute_sampler.constants as mtsc
+
+    mtc.clear()
+    mtsc.clear()
+
+    _apply(
+        _parse(
+            [
+                "--lab",
+                "LNGS",
+                "--overburden",
+                "mountain",
+                "--density",
+                "2.72",
+                "--volume",
+                "cuboid",
+                "--dimensions",
+                "100",
+                "200",
+                "300",
+                "--n-sample",
+                "4321",
+                "--seed",
+                "11",
+                "--azimuth-offset",
+                "141.6",
+            ]
+        )
+    )
+
+    assert mtc.get_lab() == "LNGS"
+    assert mtc.get_overburden() == "mountain"
+    assert mtsc.get_volume() == "cuboid"
+    assert mtsc.get_dimensions() == (100.0, 200.0, 300.0)
+    assert mtsc.get_n_sample() == 4321
+    assert mtsc.get_seed() == 11
+    assert mtsc.get_azimuth_offset() == 141.6
+
+
+def test_an_unknown_config_key_is_refused(tmp_path):
+
+    config = tmp_path / "run.yaml"
+    config.write_text(yaml.safe_dump({"n_sample": 500, "nonsense": 1}))
+
+    try:
+        _parse([str(config)])
+    except ValueError as error:
+        assert "nonsense" in str(error)
+    else:
+        raise AssertionError("An unknown config key must be refused.")

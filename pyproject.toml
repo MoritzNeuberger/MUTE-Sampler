@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=42", "setuptools-scm", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mute_sampler"
+version = "0.1.0"
+description = "Muon vertex generator for deep underground experiments, built on MUTE"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "BSD-3-Clause" }
+authors = [{ name = "Moritz Neuberger", email = "moritz.neuberger@tum.de" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: BSD License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = ["mute>=3.0.0", "numpy", "scipy", "pyyaml"]
+
+[project.optional-dependencies]
+hdf5 = ["h5py"]
+test = ["pytest"]
+# What examples/mnplotstyle.py needs to run the notebooks.
+examples = ["matplotlib", "tol-colors>=2", "jupyterlab", "nbconvert"]
+# Keep in step with [dependency-groups] docs below. The extra is for
+# `pip install -e ".[docs]"`, the group is what Read the Docs installs, and
+# neither can be installed through the other.
+docs = [
+    "sphinx",
+    "myst-nb",
+    "sphinx-copybutton",
+    "sphinx-togglebutton",
+    "sphinx-inline-tabs",
+    "furo",
+]
+
+[dependency-groups]
+# Read the Docs installs this group, then the package with --no-deps, so that
+# the build never pulls MUTE. Nothing in mute_sampler imports MUTE at module
+# level, so autodoc only needs numpy, and --no-deps skips numpy as well.
+docs = [
+    "sphinx",
+    "myst-nb",
+    "sphinx-copybutton",
+    "sphinx-togglebutton",
+    "sphinx-inline-tabs",
+    "furo",
+    "numpy",
+]
+
+[project.scripts]
+mute-sample = "mute_sampler.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/mneuberger/mute_sampler"
+Issues = "https://github.com/mneuberger/mute_sampler/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs MUTE data files and a long calculation"]
+
+[tool.isort]
+profile = "black"
+
+[tool.black]
+target-version = ["py310"]
