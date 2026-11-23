@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 
 # Column 2 carries legacy particle codes rather than PDG codes, and the column
-# widths come from the Fortran format i9, i3, f10.1, 3f8.1, 3f10.6. Both are
-# fixed by the readers this file has to satisfy. See the documentation.
+# widths are those of the MUSUN text format. Both are fixed by the readers this
+# file has to satisfy. See the documentation.
 
 _TSV_MU_PLUS = 10
 _TSV_MU_MINUS = 11

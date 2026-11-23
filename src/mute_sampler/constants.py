@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-# Fixed in the source and not exposed to the user. The charge ratio comes from
-# the MUSUN source, which draws a negative muon with probability 1 / 2.38.
+# Fixed in the source and not exposed to the user. The charge ratio matches the
+# one MUSUN uses, so a muon is negative with probability 1 / 2.38.
 
 _CHARGE_RATIO = 1.38
 _CHUNK_SIZE = 100000

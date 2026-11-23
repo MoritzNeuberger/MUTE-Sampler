@@ -19,21 +19,23 @@ This repository follows the
 
 ## How it was built
 
-The specification came first. `README.md` is that specification. The
+The specification came first, and `DESIGN.md` is what is left of it. The
 sampling method, the chain rule factorisation, the interface, the output
-formats and the four tiers of validation were all settled in prose, in detail,
-before any code existed. The AI then implemented against it, and when the two
-disagreed the specification was the reference.
+formats and the validation plan were all settled in prose, in detail, before any
+code existed. The AI then implemented against it, and when the two disagreed the
+specification was the reference. That specification was the README until the
+documentation replaced it.
 
 This is the author's account of the process. The git history does not show it
-on its own: `README.md` and `src/` first appear in the same commit, because the
-repository was created once implementation began.
+on its own: the specification and `src/` first appear in the same commit,
+because the repository was created once implementation began.
 
 ## What the author did
 
 Set the plan and the design decisions, and kept setting them: approaches were
 rejected, redirected and reverted throughout. Read every line of source before
-it was committed. Rewrote the notebook and documentation prose by hand.
+it was committed, and found and corrected bugs in it by hand. Rewrote the
+notebook and documentation prose by hand.
 
 ## Responsibility
 
