@@ -143,33 +143,6 @@ writer is tied to, and naming it in the documentation rather than in the source
 keeps that distinction visible. The same applies to HDF5: the code names no
 reader.
 
-### Why the nine column form is written
-
-An eight column variant of the text format exists, with the zenith and azimuth
-in radians in place of the three direction cosines. The cosines are unambiguous,
-so the nine column form is the one written here.
-
-The two public Geant4 readers of the eight column form build the direction
-differently from each other and from the convention written here:
-
-| | charge code 10 | direction built as |
-| --- | --- | --- |
-| the convention written here | mu+ | `(-sin θ cos φ, -sin θ sin φ, -cos θ)` |
-| `WLGDPrimaryGeneratorAction.cc` | mu+ | `(+sin θ cos φ, +sin θ sin φ, -cos θ)` |
-| `RMGGeneratorMUSUNCosmicMuons.cc` | **mu-** | `(+sin θ cos φ, +sin θ sin φ, +cos θ)` |
-
-So one rotates the azimuth by 180° and the other inverts the direction and swaps
-the charge as well. Both apply only to the eight column path; the nine column
-path uses the cosines directly. This has not been confirmed by a test, so it is
-a reason to prefer the nine column form rather than a finding.
-
-The old 10 and 11 particle codes stay for backwards compatibility, and only in
-this format. Every other format uses PDG codes.
-
-MUSUN treats muons as ultrarelativistic, so total and kinetic energy are the
-same there. The two differ by 105.7 MeV, below the printed precision of 0.1 GeV,
-so the MUTE kinetic energy is written directly.
-
 ### The azimuth frame
 
 `mtc.mountain.azimuthal` is in the frame of the map, which is geographic, while
@@ -275,6 +248,24 @@ would make each a strong test of the other.
   notebooks are committed with their output on purpose, because the
   documentation renders them without executing them (`docs/conf.py`,
   `nb_execution_mode = "off"`).
+
+## Known issue: the slant depth sentinel
+
+`_interpolate_slant_depths` interpolates linearly over the slant depth map, and
+`load_mountain` marks any direction beyond 14 km.w.e. with a 0 rather than
+leaving it out. A muon landing in a cell with a masked corner therefore gets a
+slant depth pulled towards 0, which is the opposite of the truth: those
+directions hold *more* rock than the grid covers, not none.
+
+It does not bite in practice. The weight is the intensity, which is already
+about 1e-13 where the mask begins, so measured at LNGS the cells touching a
+masked node hold **2.4e-6 of the sampled probability**, about one muon in
+400 000, and a 500 000 muon run produced none at all.
+
+It would matter for a map whose masked boundary sits at a shallower depth, where
+the intensity there is not yet negligible. The fix, if it is ever needed: build
+the interpolator with the sentinel replaced by NaN, which makes any cell
+touching a mask detectable, and fall back to the nearest filled node.
 
 ## To migrate into the documentation
 

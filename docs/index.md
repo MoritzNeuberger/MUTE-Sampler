@@ -18,7 +18,7 @@ See [](usage.md#installation).
 mute-sample --lab LNGS --overburden mountain --mountain lngs \
     --medium rock --density 2.72 \
     --volume sphere --radius 1000 \
-    --n-sample 1000000 --seed 42 -o lngs_muons.h5
+    --n-sample 1000000 --seed 42 -o lngs_muons.hdf5
 ```
 
 The same from Python:
@@ -42,7 +42,7 @@ mtsc.set_n_sample(1000000)
 mtsc.set_seed(42)
 
 muons = mtss.sample_u_muons(model="daemonflux")
-mtso.write(muons, "lngs_muons.h5", header={"lab": "LNGS"})
+mtso.write(muons, "lngs_muons.hdf5", header={"lab": "LNGS"})
 ```
 
 ## Citation

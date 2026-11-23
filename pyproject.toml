@@ -18,10 +18,12 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Physics",
 ]
-dependencies = ["mute>=3.0.0", "numpy", "scipy", "pyyaml"]
+# numpy>=2 for np.trapezoid, which replaced np.trapz. h5py is a runtime
+# dependency rather than an extra because the default output format is HDF5.
+dependencies = ["mute>=3.0.0", "numpy>=2", "scipy", "pyyaml", "h5py"]
 
 [project.optional-dependencies]
-hdf5 = ["h5py"]
+hdf5 = ["h5py"]  # kept so that existing install commands still work
 test = ["pytest"]
 # What examples/mnplotstyle.py needs to run the notebooks.
 examples = ["matplotlib", "tol-colors>=2", "jupyterlab", "nbconvert"]

@@ -18,12 +18,6 @@ Muons = namedtuple(
 )
 
 _MAX_SLANT_DEPTH = 14.0
-
-# Stands in for log(0) in the flux table. Multiplying a -inf corner by a zero
-# interpolation weight gives a NaN that poisons the whole cell, and the query
-# energies sit exactly on grid nodes, so those zero weights are the rule rather
-# than the exception. A finite floor below the point where exp() underflows
-# keeps the arithmetic clean and still returns an exact zero.
 _LOG_ZERO = -800.0
 
 
@@ -145,9 +139,14 @@ def calc_u_ang_weights(force=False, **kwargs):
 
     zenith, azimuthal, slant_depths, intensities = _calc_tables(force=force, **kwargs)
 
+    # The sampling surface sits in the simulation frame, so its projected area
+    # is taken at the azimuth the muon arrives from there. On the map grid it
+    # would describe a surface rotated by minus the offset. A sphere does not
+    # care, a cuboid does.
+
     a_perp = _calc_a_perp(
         zenith,
-        azimuthal,
+        azimuthal + mtsc.get_azimuth_offset(),
         mtsc.get_volume(),
         radius=mtsc.get_radius(),
         dimensions=mtsc.get_dimensions(),

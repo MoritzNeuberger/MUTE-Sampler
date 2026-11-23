@@ -89,16 +89,16 @@ def test_hdf5_geant4_ntuple_layout(tmp_path):
 
     import h5py
 
-    path = tmp_path / "muons.h5"
+    path = tmp_path / "muons.hdf5"
     muons = _muons()
 
     write(muons, path, header=_header())
 
     with h5py.File(path, "r") as f:
 
-        group = f["primaries"]
+        ntuple = f["vtx/kin"]
 
-        expected = {
+        expected = [
             "ekin",
             "g4_pid",
             "px",
@@ -108,22 +108,63 @@ def test_hdf5_geant4_ntuple_layout(tmp_path):
             "xloc",
             "yloc",
             "zloc",
-        }
+            "n_part",
+        ]
 
-        assert set(group.keys()) == expected
+        # Geant4 finds the columns through these two NUL separated lists
+
+        result = ntuple["names"].id.get_type().get_size()
+        assert result == sum(len(name) + 1 for name in expected) + 1
+
+        for name in expected:
+            assert ntuple[name]["entries"][()] == 2
 
         # No unit metadata, so m, MeV and ns by convention
 
-        np.testing.assert_allclose(group["ekin"][:], muons.energy)
-        np.testing.assert_allclose(group["xloc"][:], muons.position[:, 0] / 100.0)
-        np.testing.assert_allclose(group["pz"][:], muons.direction[:, 2])
+        np.testing.assert_allclose(ntuple["ekin/pages"][:], muons.energy)
+        np.testing.assert_allclose(
+            ntuple["xloc/pages"][:], muons.position[:, 0] / 100.0
+        )
+        np.testing.assert_allclose(ntuple["pz/pages"][:], muons.direction[:, 2])
 
-        # PDG codes, not the legacy ones
+        # PDG codes, not the legacy ones, and one muon per event
 
-        np.testing.assert_array_equal(group["g4_pid"][:], muons.pdg)
-        np.testing.assert_allclose(group["time"][:], np.zeros(2))
+        np.testing.assert_array_equal(ntuple["g4_pid/pages"][:], muons.pdg)
+        assert ntuple["g4_pid/pages"].dtype == np.int32
+        np.testing.assert_array_equal(ntuple["n_part/pages"][:], [1, 1])
+        np.testing.assert_allclose(ntuple["time/pages"][:], np.zeros(2))
 
         assert f.attrs["seed"] == 42
+
+
+def test_hdf5_names_and_forms_hold_every_column(tmp_path):
+
+    import h5py
+
+    path = tmp_path / "muons.hdf5"
+
+    write(_muons(), path, header=_header())
+
+    with h5py.File(path, "r") as f:
+        names = f["vtx/kin/names"]
+        raw = np.zeros(names.id.get_type().get_size(), dtype=np.uint8)
+        names.id.read(h5py.h5s.ALL, h5py.h5s.ALL, raw, mtype=names.id.get_type())
+
+    result = raw.tobytes().split(b"\0")
+    expected = [
+        b"ekin",
+        b"g4_pid",
+        b"px",
+        b"py",
+        b"pz",
+        b"time",
+        b"xloc",
+        b"yloc",
+        b"zloc",
+        b"n_part",
+    ]
+
+    assert result[: len(expected)] == expected
 
 
 def test_an_unknown_suffix_is_refused(tmp_path):
@@ -142,7 +183,7 @@ def test_hdf5_accepts_a_header_with_unset_options(tmp_path):
 
     import h5py
 
-    path = tmp_path / "muons.h5"
+    path = tmp_path / "muons.hdf5"
 
     write(_muons(), path, header={"lab": "LNGS", "month": None})
 
@@ -151,3 +192,48 @@ def test_hdf5_accepts_a_header_with_unset_options(tmp_path):
 
     assert result["lab"] == "LNGS"
     assert "month" not in result
+
+
+def test_a_position_too_large_for_the_text_columns_is_refused(tmp_path):
+
+    # The column widths are fixed by the readers, so a position that does not
+    # fit has to be refused rather than silently shifting every later column.
+
+    muons = _muons()._replace(
+        position=np.array([[10.0, -20.0, 500.0], [-1.0e6, 0.0, 0.0]])
+    )
+
+    try:
+        write(muons, tmp_path / "muons.dat")
+    except ValueError as error:
+        assert "hdf5" in str(error).lower()
+    else:
+        raise AssertionError("A position that overflows the column must be refused.")
+
+
+def test_a_large_but_representable_position_is_written(tmp_path):
+
+    muons = _muons()._replace(
+        position=np.array([[99999.9, -2.0e4, 500.0], [0.0, 0.0, 0.0]])
+    )
+
+    path = tmp_path / "muons.dat"
+    write(muons, path)
+
+    lines = path.read_text().splitlines()
+    assert all(len(line) == 76 for line in lines)
+
+
+def test_check_writable_rejects_an_unknown_suffix_before_any_work(tmp_path):
+
+    from mute_sampler.output import check_writable
+
+    check_writable(tmp_path / "muons.dat")
+    check_writable(tmp_path / "muons.hdf5")
+
+    try:
+        check_writable(tmp_path / "muons.xyz")
+    except ValueError as error:
+        assert "xyz" in str(error)
+    else:
+        raise AssertionError("An unknown suffix must be refused.")

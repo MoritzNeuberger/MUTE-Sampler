@@ -81,7 +81,7 @@ and interaction models itself.
 ### Output
 
 `-o`, `--output`. The suffix selects the format: `.dat` and `.tsv` for the nine
-text columns, `.h5` and `.hdf5` in Ntuples layout. See
+text columns, `.hdf5` and `.h5` in the Geant4 ntuple layout. See
 [the output formats below](#output-formats).
 
 ### Examples
@@ -92,7 +92,7 @@ A million muons at LNGS on a 10 m sphere:
 mute-sample --lab LNGS --overburden mountain --mountain lngs \
     --medium rock --density 2.72 \
     --volume sphere --radius 1000 \
-    --n-sample 1000000 --seed 42 -o lngs_muons.h5
+    --n-sample 1000000 --seed 42 -o lngs_muons.hdf5
 ```
 
 The same from a config file:
@@ -108,12 +108,12 @@ volume: sphere
 radius: 1000.0
 n_sample: 1000000
 seed: 42
-output: lngs_muons.h5
+output: lngs_muons.hdf5
 ```
 
 ```bash
 mute-sample lngs.yaml
-mute-sample lngs.yaml --seed 43 -o lngs_43.h5           # override
+mute-sample lngs.yaml --seed 43 -o lngs_43.hdf5          # override
 mute-sample lngs.yaml --volume cuboid --dimensions 2000 2000 1000
 mute-sample lngs.yaml --model mceq --primary-model gst3
 ```
@@ -125,7 +125,7 @@ The suffix of the output file selects the format.
 | suffix | format |
 | --- | --- |
 | `.dat`, `.tsv` | nine fixed-width text columns (MUSUN convention) |
-| `.h5`, `.hdf5` | HDF5 in the Ntuples layout |
+| `.hdf5`, `.h5` | HDF5 in the Geant4 ntuple layout |
 
 ### The tab-separated value (tsv) output
 
@@ -141,19 +141,38 @@ Column 2 is a legacy code, not PDG, and **10 is positive**. This follows the con
 defined by MUSUN and can be used with the MUSUN readers. Note that the positions are in centimetres here.
 In addition to the tsv file, a second file `<name>.yaml` is written beside it, holding the run settings and the normalisation and live time. 
 
-### The HDF5 columns
+### The HDF5 output
+
+The file has the layout that Geant4 writes with `G4Hdf5AnalysisManager` and
+reads with `G4Hdf5AnalysisReader`: one ntuple `kin` in the directory `vtx`.
 
 ```
-/primaries
+/vtx/kin
 ├── ekin               [MeV]
 ├── g4_pid             PDG code, 13 for mu- and -13 for mu+
 ├── px, py, pz         unit momentum vector
 ├── time               [ns], all zero
-└── xloc, yloc, zloc   [m]
+├── xloc, yloc, zloc   [m]
+└── n_part             particles in the event, always 1
 ```
 
+Each column is a group that holds the values in the dataset `pages` and their
+number in `entries`. The ntuple group lists the column names and types in
+`names` and `forms`. These are the parts that `G4Hdf5AnalysisReader` reads. The
+bookkeeping groups and attributes that Geant4 itself writes are left out.
+
 Plain HDF5 carries no unit metadata, so the units are fixed by convention. Note
-that positions are in meters here. The file also contains a header with the run settings and the normalisation and live time.
+that positions are in meters here. The run settings, the normalisation and the
+live time are attributes of the file root. Geant4 ignores them.
+
+To use the file in remage, give it the suffix `.hdf5`. remage does not accept
+`.h5`. Then use:
+
+```text
+/RMG/Generator/Select FromFile
+/RMG/Generator/FromFile/IncludePosition true
+/RMG/Generator/FromFile/FileName lngs_muons.hdf5
+```
 
 ### Energy and charge
 

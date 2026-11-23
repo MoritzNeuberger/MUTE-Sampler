@@ -49,7 +49,7 @@ def _defaults():
         "azimuth_offset": mtsc.get_azimuth_offset(),
         "n_sample": mtsc.get_n_sample(),
         "seed": mtsc.get_seed(),
-        "output": "muons.h5",
+        "output": "muons.hdf5",
     }
 
 
@@ -181,11 +181,18 @@ def _apply(options):
     mtc.set_reference_density(options["density"])
 
     if options["overburden"] == "mountain":
-        if options["mountain"] is not None:
-            mtc.load_mountain(options["mountain"], scale=options["scale"])
+        if options["mountain"] is None:
+            msg = "A mountain overburden needs a profile. Pass --mountain."
+            raise ValueError(msg)
+
+        mtc.load_mountain(options["mountain"], scale=options["scale"])
 
     else:
-        mtc.set_vertical_depth(options["vertical_depth"])
+        # Scaling every slant depth is scaling the vertical depth, since
+        # X = X_v / cos(theta). This is how a density uncertainty enters a flat
+        # overburden, the way scale enters load_mountain for a mountain.
+
+        mtc.set_vertical_depth(options["vertical_depth"] * options["scale"])
 
     mtsc.set_volume(options["volume"])
     mtsc.set_radius(options["radius"])
@@ -205,6 +212,11 @@ def main(argv=None):
     import mute_sampler.sampling as mtss
 
     options = _parse(argv)
+
+    # Check the output format before the MUTE calculation, not after it
+
+    mtso.check_writable(options["output"])
+
     _apply(options)
 
     muons = mtss.sample_u_muons(**_flux_kwargs(options))

@@ -134,7 +134,7 @@ def test_apply_reaches_both_constants_modules():
                 "--lab",
                 "LNGS",
                 "--overburden",
-                "mountain",
+                "flat",
                 "--density",
                 "2.72",
                 "--volume",
@@ -154,7 +154,7 @@ def test_apply_reaches_both_constants_modules():
     )
 
     assert mtc.get_lab() == "LNGS"
-    assert mtc.get_overburden() == "mountain"
+    assert mtc.get_overburden() == "flat"
     assert mtsc.get_volume() == "cuboid"
     assert mtsc.get_dimensions() == (100.0, 200.0, 300.0)
     assert mtsc.get_n_sample() == 4321
@@ -173,3 +173,52 @@ def test_an_unknown_config_key_is_refused(tmp_path):
         assert "nonsense" in str(error)
     else:
         raise AssertionError("An unknown config key must be refused.")
+
+
+def test_scale_reaches_a_flat_overburden():
+
+    # Scaling every slant depth is scaling the vertical depth, because
+    # X = X_v / cos(theta). Without this --scale is silently ignored for a flat
+    # overburden and a density scan writes identical files.
+
+    import mute.constants as mtc
+
+    import mute_sampler.constants as mtsc
+
+    mtc.clear()
+    mtsc.clear()
+
+    _apply(
+        _parse(["--overburden", "flat", "--vertical-depth", "3.1", "--scale", "1.06"])
+    )
+
+    assert mtc.get_vertical_depth() == 3.1 * 1.06
+
+
+def test_a_mountain_without_a_profile_is_refused():
+
+    import mute.constants as mtc
+
+    import mute_sampler.constants as mtsc
+
+    mtc.clear()
+    mtsc.clear()
+
+    try:
+        _apply(_parse(["--overburden", "mountain"]))
+    except ValueError as error:
+        assert "--mountain" in str(error)
+    else:
+        raise AssertionError("A mountain overburden needs a profile.")
+
+
+def test_an_unknown_output_suffix_is_refused_before_sampling():
+
+    from mute_sampler.cli import main
+
+    try:
+        main(["-o", "muons.xyz"])
+    except ValueError as error:
+        assert "xyz" in str(error)
+    else:
+        raise AssertionError("An unknown output suffix must be refused.")

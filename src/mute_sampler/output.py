@@ -12,6 +12,30 @@ _TSV_MU_PLUS = 10
 _TSV_MU_MINUS = 11
 _TSV_ROW = "{0:9d}{1:3d}{2:10.1f}{3:8.1f}{4:8.1f}{5:8.1f}{6:10.6f}{7:10.6f}{8:10.6f}"
 
+# A position needs one character for the sign, one for the decimal point and one
+# digit after it, so it fits the eight wide column up to this. Past it every
+# later column shifts and the row is unreadable.
+
+_TSV_MAX_POSITION = 99999.9
+
+
+def check_writable(file_name):
+    """Raise if the suffix of `file_name` names no format, or its writer is missing."""
+
+    suffix = Path(file_name).suffix.lower()
+
+    if suffix in (".dat", ".tsv"):
+        import yaml  # noqa: F401
+
+    elif suffix in (".h5", ".hdf5"):
+        import h5py  # noqa: F401
+
+    else:
+        raise ValueError(
+            f'"{suffix.lstrip(".")}" is not a format mute_sampler writes. '
+            'Use ".dat", ".tsv", ".h5" or ".hdf5".'
+        )
+
 
 def write(muons, file_name, header=None):
     """
@@ -24,7 +48,7 @@ def write(muons, file_name, header=None):
 
     file_name : str or pathlib.Path
         The file to write. The suffix selects the format. Options: ".dat" and
-        ".tsv" for the nine column text format, and ".h5" or ".hdf5" for
+        ".tsv" for the nine column text format, and ".hdf5" or ".h5" for
         the Geant4 ntuple layout.
 
     header : dict, optional
@@ -63,6 +87,17 @@ def _write_tsv(muons, file_name, header):
 
     import yaml
 
+    too_large = np.abs(muons.position) > _TSV_MAX_POSITION
+
+    if np.any(too_large):
+        worst = muons.position[too_large][np.argmax(np.abs(muons.position[too_large]))]
+        raise ValueError(
+            f"A position of {worst:.1f} cm does not fit the fixed width columns of "
+            f"this format, which hold up to +-{_TSV_MAX_POSITION} cm "
+            f"(+-{_TSV_MAX_POSITION / 100.0:.3f} m). Use a smaller sampling surface, "
+            'or write ".hdf5", which has no such limit.'
+        )
+
     code = np.where(muons.pdg == 13, _TSV_MU_MINUS, _TSV_MU_PLUS)
     energy = muons.energy / 1000.0
 
@@ -89,38 +124,71 @@ def _write_tsv(muons, file_name, header):
 
 def _write_hdf5(muons, file_name, header):
     """
-    Write muons as a plain HDF5 file in the Geant4 ntuple layout.
+    Write muons as an HDF5 file that G4Hdf5AnalysisReader reads.
 
-    The format carries no unit metadata, so the units are fixed by convention:
-    [m] for the positions, [MeV] for the energy and [ns] for the time. See the
-    documentation for the readers this satisfies.
+    The muons go into the ntuple "kin" in the directory "vtx". The format
+    carries no unit metadata, so the units are fixed by convention: [m] for the
+    positions, [MeV] for the energy and [ns] for the time. See the
+    documentation for the layout and the readers this satisfies.
     """
 
     import h5py
 
     n_muon = len(muons.energy)
 
+    # n_part is the number of particles in the event. Every event is one muon.
+
     columns = {
-        "ekin": muons.energy,
+        "ekin": muons.energy.astype(np.float64),
         "g4_pid": muons.pdg.astype(np.int32),
-        "px": muons.direction[:, 0],
-        "py": muons.direction[:, 1],
-        "pz": muons.direction[:, 2],
+        "px": muons.direction[:, 0].astype(np.float64),
+        "py": muons.direction[:, 1].astype(np.float64),
+        "pz": muons.direction[:, 2].astype(np.float64),
         "time": np.zeros(n_muon),
         "xloc": muons.position[:, 0] / 100.0,
         "yloc": muons.position[:, 1] / 100.0,
         "zloc": muons.position[:, 2] / 100.0,
+        "n_part": np.ones(n_muon, dtype=np.int32),
     }
+    forms = [
+        "int" if values.dtype == np.int32 else "double" for values in columns.values()
+    ]
 
     with h5py.File(file_name, "w") as file_out:
-        group = file_out.create_group("primaries")
+        ntuple = file_out.create_group("vtx/kin")
 
         for name, values in columns.items():
-            group.create_dataset(name, data=values)
+            ntuple[f"{name}/pages"] = values
+            ntuple[f"{name}/entries"] = np.uint64(n_muon)
+
+        _write_hdf5_string_list(ntuple, "names", list(columns))
+        _write_hdf5_string_list(ntuple, "forms", forms)
 
         # An option the user did not set is None, which HDF5 has no type for.
-        # Leaving the key out says the same thing.
+        # Leaving the key out says the same thing. Geant4 ignores these.
 
         for key, value in header.items():
             if value is not None:
                 file_out.attrs[key] = value
+
+
+def _write_hdf5_string_list(group, name, strings):
+    """
+    Write strings as one scalar string, each followed by a NUL, with one more NUL at the end.
+
+    h5py cuts a string at the first NUL, so the bytes go in with a raw write.
+    """
+
+    import h5py
+
+    raw = np.frombuffer(
+        b"".join(s.encode() + b"\0" for s in strings) + b"\0", dtype=np.uint8
+    )
+
+    string_type = h5py.h5t.C_S1.copy()
+    string_type.set_size(len(raw))
+
+    dataset = h5py.h5d.create(
+        group.id, name.encode(), string_type, h5py.h5s.create(h5py.h5s.SCALAR)
+    )
+    dataset.write(h5py.h5s.ALL, h5py.h5s.ALL, raw, mtype=string_type)

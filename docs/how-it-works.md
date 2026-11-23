@@ -27,10 +27,10 @@ direction, $A_\perp(\theta, \phi)$, resulting in the weights
 
 $$w(\theta, \phi) = I(\theta, \phi)\; A_\perp(\theta, \phi)$$
 
-![The projected area of a sphere and a box](../examples/figs/method_sampling_surface.png)
+![The projected area of a sphere and a cuboid](../examples/figs/method_sampling_surface.png)
 
 For a sphere $A_\perp = \pi R^2$ in every direction, so the weights are the
-intensity rescaled. A box departs from that: see [below](#the-sampling-surfaces).
+intensity rescaled. A cuboid departs from that: see [below](#the-sampling-surfaces).
 
 ### The three steps
 
@@ -54,7 +54,7 @@ A_\perp(\theta,\phi)\;\mathrm{d}\Omega\,\mathrm{d}E$$
 
 so the surface enters only through $A_\perp$.
 
-A sphere exposes a disc of area $\pi R^2$ in every direction. A box with sides
+A sphere exposes a disc of area $\pi R^2$ in every direction. A cuboid with sides
 $x, y, z$ exposes
 
 $$A_\perp = yz\,|u_x| + xz\,|u_y| + xy\,|u_z|$$
@@ -64,7 +64,7 @@ direction of the muon.
 
 ![Angular distributions for the two surfaces](../examples/figs/surfaces_angles.png)
 
-A box favours directions that see a large face. This is the real geometric
+A cuboid favours directions that see a large face. This is the real geometric
 acceptance, but it does mean the generated angles are no longer MUTE's, so
 comparisons to it need the sphere, which leaves the angular distribution
 unchanged.
