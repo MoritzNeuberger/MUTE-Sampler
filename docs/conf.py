@@ -51,7 +51,7 @@ add_module_names = False
 html_theme = "furo"
 html_title = f"{project} {version}"
 html_theme_options = {
-    "source_repository": "https://github.com/mneuberger/mute_sampler",
+    "source_repository": "https://github.com/MoritzNeuberger/MUTE-Sampler",
     "source_branch": "main",
     "source_directory": "docs",
 }

@@ -5,7 +5,7 @@
 Not on PyPI yet, so install from the repository:
 
 ```bash
-pip install git+https://github.com/mneuberger/mute_sampler
+pip install git+https://github.com/MoritzNeuberger/MUTE-Sampler
 ```
 
 This pulls MUTE, which brings MCEq and daemonflux. MUTE then downloads its
@@ -300,3 +300,32 @@ jupyter lab
 
 Start JupyterLab in the `examples` directory, not in the repository root. A
 notebook imports `mnplotstyle` from beside it.
+
+## Development
+
+```bash
+pip install -e ".[dev,docs]"
+pre-commit install
+```
+
+The test suite is split by what it needs. A bare `pytest` runs the fast tests,
+which need nothing but the package:
+
+```bash
+pytest                 # the fast tests
+pytest -m slow         # the comparisons against MUTE and MUSUN
+pytest -m ""           # everything
+```
+
+The slow tests sample muons and compare them against MUTE and against the
+published MUSUN figures, so they need MUTE's data files and a few minutes.
+
+`pre-commit` runs black, isort and a few file checks. It needs git 2.31 or
+newer. Run it over the whole repository with:
+
+```bash
+pre-commit run --all-files
+```
+
+The notebooks are committed with their output, because the documentation
+renders them without executing them. Do not add `nbstripout`.

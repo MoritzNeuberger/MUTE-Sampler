@@ -241,13 +241,28 @@ would make each a strong test of the other.
 
 ## Not built yet
 
-- **Continuous integration.** Workflows for the test suite, the documentation
-  build, and the formatting checks.
-- **`.pre-commit-config.yaml`.** Two decisions already made for whenever it is
-  written: use **black** rather than ruff, and do **not** add `nbstripout` — the
-  notebooks are committed with their output on purpose, because the
-  documentation renders them without executing them (`docs/conf.py`,
-  `nb_execution_mode = "off"`).
+- **A release.** No tag, nothing on PyPI, and no `CHANGELOG.md` or
+  `CITATION.cff`, so there is nothing to cite for this package itself.
+- **`CONTRIBUTING.md`.** `docs/usage.md` carries the development commands for
+  now.
+
+## Continuous integration and pre-commit
+
+`.github/workflows/ci.yml` has four jobs: the fast tests on Python 3.10 to
+3.13, the slow comparisons against MUTE and MUSUN on one version, the
+formatting checks, and the documentation build with `-W`. The slow job is the
+one expected to break first, because it downloads MUTE's data files.
+
+`.pre-commit-config.yaml` runs black and isort. Two decisions: **black** rather
+than ruff, and **no** `nbstripout`, because the notebooks are committed with
+their output on purpose, since the documentation renders them without executing
+them (`docs/conf.py`, `nb_execution_mode = "off"`).
+
+The whitespace hooks are restricted to Python, Markdown, YAML and TOML.
+`end-of-file-fixer` does not skip binary files, so unrestricted it appends a
+newline to every tracked PNG.
+
+`pre-commit` needs git 2.31 or newer for `git ls-files --deduplicate`.
 
 ## Known issue: the slant depth sentinel
 

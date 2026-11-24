@@ -1,5 +1,7 @@
 # MUTE-Sampler
 
+[![CI](https://github.com/MoritzNeuberger/MUTE-Sampler/actions/workflows/ci.yml/badge.svg)](https://github.com/MoritzNeuberger/MUTE-Sampler/actions/workflows/ci.yml)
+
 Sample underground muons from [MUTE](https://github.com/wjwoodley/mute), for
 example as input to a particle transport simulation such as Geant4 or FLUKA.
 
@@ -11,7 +13,7 @@ needed to turn a count back into a live time.
 ## Install
 
 ```bash
-pip install git+https://github.com/mneuberger/mute_sampler
+pip install git+https://github.com/MoritzNeuberger/MUTE-Sampler
 ```
 
 ## Example run
