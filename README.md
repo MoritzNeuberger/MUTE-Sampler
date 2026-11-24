@@ -60,19 +60,13 @@ reading the muons into a simulation.
 ## Documentation
 
 Read it at <https://mute-sampler.readthedocs.io>, or read the sources in
-[docs/](docs/). To build it:
-
-```bash
-pip install -e ".[docs]"
-sphinx-build -M html docs docs/_build
-```
+[docs/](docs/). 
 
 | | |
 | --- | --- |
 | [usage](docs/usage.md) | installation, every command line option, the output formats |
 | [how it works](docs/how-it-works.md) | the sampling method, the surfaces, validation, systematics |
 | [examples/](examples/) | four notebooks: the method step by step, the surfaces, validation, input scans |
-| [DESIGN.md](DESIGN.md) | why it works the way it does, and where the conventions came from |
 
 ## AI disclosure
 
