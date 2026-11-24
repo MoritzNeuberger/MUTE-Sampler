@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-# Fixed in the source and not exposed to the user. The charge ratio matches the
-# one MUSUN uses, so a muon is negative with probability 1 / 2.38.
-
 _CHARGE_RATIO = 1.38
 _CHUNK_SIZE = 100000
 
@@ -68,7 +65,7 @@ def get_dimensions():
 
 
 def set_azimuth_offset(azimuth_offset):
-    """Set the angle in [degrees] added to the map azimuth to give the simulation one."""
+    """Set the angle in [degrees] from the map azimuth to the simulation one."""
 
     global _azimuth_offset
 
@@ -83,7 +80,7 @@ def get_azimuth_offset():
 
 def set_n_sample(n_sample):
     """
-    Set the number of muons to generate.
+    Set the number of muons to sample.
 
     This is not mtc.set_n_muon(), which is the number of muons PROPOSAL
     propagates to build a survival probability tensor.
@@ -97,7 +94,7 @@ def set_n_sample(n_sample):
 
 
 def get_n_sample():
-    """Return the number of muons to generate."""
+    """Return the number of muons to sample."""
 
     return _n_sample
 

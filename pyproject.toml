@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=42", "setuptools-scm", "wheel"]
+requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mute_sampler"
 version = "0.1.0"
-description = "Muon vertex generator for deep underground experiments, built on MUTE"
+description = "Sample underground muons from MUTE predictions"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "BSD-3-Clause" }
@@ -16,6 +16,10 @@ classifiers = [
     "License :: OSI Approved :: BSD License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Physics",
 ]
 # numpy>=2 for np.trapezoid, which replaced np.trapz. h5py is a runtime
@@ -23,8 +27,9 @@ classifiers = [
 dependencies = ["mute>=3.0.0", "numpy>=2", "scipy", "pyyaml", "h5py"]
 
 [project.optional-dependencies]
-hdf5 = ["h5py"]  # kept so that existing install commands still work
 test = ["pytest"]
+# The formatters the [tool.black] and [tool.isort] sections below configure.
+dev = ["pytest", "black", "isort"]
 # What examples/mnplotstyle.py needs to run the notebooks.
 examples = ["matplotlib", "tol-colors>=2", "jupyterlab", "nbconvert"]
 # Keep in step with [dependency-groups] docs below. The extra is for
@@ -58,6 +63,7 @@ mute-sample = "mute_sampler.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/mneuberger/mute_sampler"
+Documentation = "https://mute-sampler.readthedocs.io"
 Issues = "https://github.com/mneuberger/mute_sampler/issues"
 
 [tool.setuptools.packages.find]
@@ -66,9 +72,12 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: needs MUTE data files and a long calculation"]
+# A fresh clone runs the fast tests. Use -m "" to run the slow ones as well.
+addopts = ["-m", "not slow"]
 
 [tool.isort]
 profile = "black"
 
 [tool.black]
 target-version = ["py310"]
+line-length = 88

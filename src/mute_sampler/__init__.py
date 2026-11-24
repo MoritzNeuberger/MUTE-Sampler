@@ -1,5 +1,16 @@
-"""Muon vertex generator for deep underground experiments, built on MUTE."""
+"""Sample underground muons from MUTE predictions."""
 
-from __future__ import annotations
+from importlib.metadata import version as _version
 
-__version__ = "0.1.0"
+from mute_sampler.output import write
+from mute_sampler.sampling import Muons, calc_u_ang_weights, sample_u_muons
+
+__version__ = _version("mute_sampler")
+
+__all__ = [
+    "Muons",
+    "__version__",
+    "calc_u_ang_weights",
+    "sample_u_muons",
+    "write",
+]

@@ -34,9 +34,8 @@ def _setup(n_sample):
 def _expected_mean_energy(slant_depth, zenith, u_fluxes):
     """Return the mean kinetic energy in [MeV] of the spectrum at a direction."""
 
-    import scipy.interpolate as sciint
-
     import mute.constants as mtc
+    import scipy.interpolate as sciint
 
     log_fluxes = np.full(np.shape(u_fluxes), _LOG_ZERO)
     np.log(u_fluxes, out=log_fluxes, where=np.asarray(u_fluxes) > 0.0)

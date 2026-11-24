@@ -11,29 +11,21 @@ import numpy as np
 _TSV_MU_PLUS = 10
 _TSV_MU_MINUS = 11
 _TSV_ROW = "{0:9d}{1:3d}{2:10.1f}{3:8.1f}{4:8.1f}{5:8.1f}{6:10.6f}{7:10.6f}{8:10.6f}"
-
-# A position needs one character for the sign, one for the decimal point and one
-# digit after it, so it fits the eight wide column up to this. Past it every
-# later column shifts and the row is unreadable.
-
 _TSV_MAX_POSITION = 99999.9
 
 
-def check_writable(file_name):
-    """Raise if the suffix of `file_name` names no format, or its writer is missing."""
+_SUFFIXES = (".dat", ".tsv", ".h5", ".hdf5")
+
+
+def check_format(file_name):
+    """Raise if the suffix of `file_name` names no format."""
 
     suffix = Path(file_name).suffix.lower()
 
-    if suffix in (".dat", ".tsv"):
-        import yaml  # noqa: F401
-
-    elif suffix in (".h5", ".hdf5"):
-        import h5py  # noqa: F401
-
-    else:
+    if suffix not in _SUFFIXES:
         raise ValueError(
             f'"{suffix.lstrip(".")}" is not a format mute_sampler writes. '
-            'Use ".dat", ".tsv", ".h5" or ".hdf5".'
+            f"Use {', '.join(_SUFFIXES)}."
         )
 
 
@@ -56,6 +48,8 @@ def write(muons, file_name, header=None):
         added to it, so that the file can be normalised later.
     """
 
+    check_format(file_name)
+
     file_name = Path(file_name)
     suffix = file_name.suffix.lower()
 
@@ -66,14 +60,8 @@ def write(muons, file_name, header=None):
     if suffix in (".dat", ".tsv"):
         _write_tsv(muons, file_name, header)
 
-    elif suffix in (".h5", ".hdf5"):
-        _write_hdf5(muons, file_name, header)
-
     else:
-        raise ValueError(
-            f'"{suffix.lstrip(".")}" is not a format mute_sampler writes. '
-            'Use ".dat", ".tsv", ".h5" or ".hdf5".'
-        )
+        _write_hdf5(muons, file_name, header)
 
 
 def _write_tsv(muons, file_name, header):
@@ -87,15 +75,13 @@ def _write_tsv(muons, file_name, header):
 
     import yaml
 
-    too_large = np.abs(muons.position) > _TSV_MAX_POSITION
+    worst = max(muons.position.max(), -muons.position.min())
 
-    if np.any(too_large):
-        worst = muons.position[too_large][np.argmax(np.abs(muons.position[too_large]))]
+    if worst > _TSV_MAX_POSITION:
         raise ValueError(
             f"A position of {worst:.1f} cm does not fit the fixed width columns of "
-            f"this format, which hold up to +-{_TSV_MAX_POSITION} cm "
-            f"(+-{_TSV_MAX_POSITION / 100.0:.3f} m). Use a smaller sampling surface, "
-            'or write ".hdf5", which has no such limit.'
+            f"this format, which hold up to +-{_TSV_MAX_POSITION} cm. Use a smaller "
+            'sampling surface, or write ".hdf5", which has no such limit.'
         )
 
     code = np.where(muons.pdg == 13, _TSV_MU_MINUS, _TSV_MU_PLUS)
@@ -136,8 +122,6 @@ def _write_hdf5(muons, file_name, header):
 
     n_muon = len(muons.energy)
 
-    # n_part is the number of particles in the event. Every event is one muon.
-
     columns = {
         "ekin": muons.energy.astype(np.float64),
         "g4_pid": muons.pdg.astype(np.int32),
@@ -164,9 +148,6 @@ def _write_hdf5(muons, file_name, header):
         _write_hdf5_string_list(ntuple, "names", list(columns))
         _write_hdf5_string_list(ntuple, "forms", forms)
 
-        # An option the user did not set is None, which HDF5 has no type for.
-        # Leaving the key out says the same thing. Geant4 ignores these.
-
         for key, value in header.items():
             if value is not None:
                 file_out.attrs[key] = value
@@ -174,7 +155,7 @@ def _write_hdf5(muons, file_name, header):
 
 def _write_hdf5_string_list(group, name, strings):
     """
-    Write strings as one scalar string, each followed by a NUL, with one more NUL at the end.
+    Write strings as one scalar string. A NUL follows each one, and one ends it.
 
     h5py cuts a string at the first NUL, so the bytes go in with a raw write.
     """

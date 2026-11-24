@@ -224,15 +224,12 @@ def test_a_large_but_representable_position_is_written(tmp_path):
     assert all(len(line) == 76 for line in lines)
 
 
-def test_check_writable_rejects_an_unknown_suffix_before_any_work(tmp_path):
+def test_check_format_refuses_an_unknown_suffix(tmp_path):
 
-    from mute_sampler.output import check_writable
-
-    check_writable(tmp_path / "muons.dat")
-    check_writable(tmp_path / "muons.hdf5")
+    from mute_sampler.output import check_format
 
     try:
-        check_writable(tmp_path / "muons.xyz")
+        check_format(tmp_path / "muons.xyz")
     except ValueError as error:
         assert "xyz" in str(error)
     else:

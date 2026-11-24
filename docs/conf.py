@@ -11,7 +11,6 @@ version = release
 extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
-    "sphinx.ext.intersphinx",
     "sphinx.ext.mathjax",
     "sphinx_copybutton",
     "sphinx_togglebutton",
@@ -48,14 +47,6 @@ autodoc_default_options = {
 autodoc_typehints = "description"
 add_module_names = False
 
-# MUTE publishes no object inventory, so links to it are written by hand.
-intersphinx_mapping = {
-    "python": ("https://docs.python.org/3", None),
-    "numpy": ("https://numpy.org/doc/stable", None),
-    "scipy": ("https://docs.scipy.org/doc/scipy", None),
-    "remage": ("https://remage.readthedocs.io/en/stable", None),
-}
-intersphinx_timeout = 15
 
 html_theme = "furo"
 html_title = f"{project} {version}"

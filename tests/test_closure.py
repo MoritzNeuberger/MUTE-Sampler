@@ -20,7 +20,7 @@ def _setup(n_sample=200000):
     mtc.set_lab("LNGS")
     mtc.set_overburden("mountain")
     mtc.set_medium("rock")
-    mtc.set_density(2.72)
+    mtc.set_reference_density(2.72)
     mtc.load_mountain("lngs")
 
     mtsc.set_volume("sphere")

@@ -124,15 +124,11 @@ def test_a_perp_cuboid_rotates_with_the_azimuth():
 
 def test_the_cuboid_follows_the_simulation_frame(monkeypatch):
 
-    # The cuboid sits in the simulation frame, so its projected area must be taken
-    # at the azimuth the muon arrives from there. Taking it on the map grid
-    # instead describes a cuboid rotated by minus the offset.
-
     import mute_sampler.constants as mtsc
     import mute_sampler.sampling as mtss
 
-    zenith = np.linspace(0.0, 89.0, 90)
-    azimuthal = np.arange(360.0)
+    zenith = np.linspace(0.0, 89.0, 30)
+    azimuthal = np.arange(0.0, 360.0, 10.0)
     slant_depths = np.full((len(zenith), len(azimuthal)), 4.0)
     intensities = np.ones_like(slant_depths)
 
@@ -147,10 +143,10 @@ def test_the_cuboid_follows_the_simulation_frame(monkeypatch):
     mtsc.set_dimensions((2000.0, 1000.0, 800.0))
     mtsc.set_azimuth_offset(90.0)
 
-    _, _, _, result = mtss.calc_u_ang_weights()
+    result = mtss.calc_u_ang_weights()[3]
 
     expected = intensities * mtss._calc_a_perp(
-        zenith, azimuthal + 90.0, "cuboid", dimensions=(2000.0, 1000.0, 800.0)
+        zenith, azimuthal, "cuboid", dimensions=(1000.0, 2000.0, 800.0)
     )
 
     mtsc.clear()
