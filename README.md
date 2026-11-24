@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/MoritzNeuberger/MUTE-Sampler/actions/workflows/ci.yml/badge.svg)](https://github.com/MoritzNeuberger/MUTE-Sampler/actions/workflows/ci.yml)
 
-Sample underground muons from [MUTE](https://github.com/wjwoodley/mute), for
-example as input to a particle transport simulation such as Geant4 or FLUKA.
+Sample underground muons from [MUTE](https://github.com/wjwoodley/mute), for example, 
+as input to a particle transport simulation such as Geant4 or FLUKA.
 
-Using MUTE one can calculate the intensity per direction, an energy spectrum per slant depth, and a
-total rate. For a third-party simulation, individual muons have to be sampled from those
-distributions. MUTE-Sampler draws them and writes them to file which also carrying the 
-corresponding exposure time.
+Using MUTE, one can calculate the intensity per direction, an energy spectrum per slant 
+depth, and a total rate. For a third-party simulation, individual muons have to be sampled 
+from those distributions. MUTE-Sampler draws them and writes them to a file that also 
+contains the exposure time corresponding to the number of muons sampled.
 
 ## Install
 
