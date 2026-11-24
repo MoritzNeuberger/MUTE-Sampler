@@ -38,7 +38,6 @@ def test_the_defaults_come_from_the_setters():
     result = _parse([])
 
     assert result["n_sample"] == mtsc.get_n_sample()
-    assert result["seed"] == mtsc.get_seed()
     assert result["volume"] == mtsc.get_volume()
     # daemonflux is the mute_sampler choice. The rest are left for MUTE to
     # default, so that mute_sampler cannot drift away from it.
@@ -177,9 +176,8 @@ def test_an_unknown_config_key_is_refused(tmp_path):
 
 def test_scale_reaches_a_flat_overburden():
 
-    # Scaling every slant depth is scaling the vertical depth, because
-    # X = X_v / cos(theta). Without this --scale is silently ignored for a flat
-    # overburden and a density scan writes identical files.
+    # Without this --scale is silently ignored for a flat overburden, and a
+    # density scan writes identical files.
 
     import mute.constants as mtc
 
@@ -197,13 +195,6 @@ def test_scale_reaches_a_flat_overburden():
 
 def test_a_mountain_without_a_profile_is_refused():
 
-    import mute.constants as mtc
-
-    import mute_sampler.constants as mtsc
-
-    mtc.clear()
-    mtsc.clear()
-
     try:
         _apply(_parse(["--overburden", "mountain"]))
     except ValueError as error:
@@ -212,13 +203,58 @@ def test_a_mountain_without_a_profile_is_refused():
         raise AssertionError("A mountain overburden needs a profile.")
 
 
-def test_an_unknown_output_suffix_is_refused_before_sampling():
+def test_an_unknown_output_suffix_is_refused_before_sampling(monkeypatch):
 
-    from mute_sampler.cli import main
+    # The point is the ordering: without the check the whole MUTE calculation
+    # runs first and is then thrown away.
+
+    import mute_sampler.cli as cli
+    import mute_sampler.sampling as mtss
+
+    def fail(*args, **kwargs):
+        raise AssertionError("The sampler must not run for a bad output suffix.")
+
+    monkeypatch.setattr(mtss, "sample_u_muons", fail)
+    monkeypatch.setattr(cli, "_apply", fail)
 
     try:
-        main(["-o", "muons.xyz"])
+        cli.main(["-o", "muons.xyz"])
     except ValueError as error:
         assert "xyz" in str(error)
     else:
         raise AssertionError("An unknown output suffix must be refused.")
+
+
+def test_daemonflux_refuses_the_mceq_options():
+
+    import pytest
+
+    with pytest.raises(ValueError, match="daemonflux refuses"):
+        _apply(_parse(["--month", "January"]))
+
+
+def test_the_mceq_model_accepts_the_mceq_options():
+
+    import mute.constants as mtc
+
+    _apply(_parse(["--model", "mceq", "--month", "January", "--primary-model", "gsf"]))
+
+    assert mtc.get_lab()
+
+
+def test_an_unset_seed_is_drawn_so_two_runs_differ():
+
+    # The seed goes into the output header, so a drawn one is still
+    # reproducible. A fixed default would make two runs the same muons.
+
+    first = _parse([])["seed"]
+    second = _parse([])["seed"]
+
+    assert first != second
+    assert 0 <= first < 2**32
+
+
+def test_an_explicit_seed_wins_over_the_drawn_one():
+
+    assert _parse(["--seed", "7"])["seed"] == 7
+    assert _parse(["--seed", "0"])["seed"] == 0

@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import argparse
 
 _FLUX_KEYS = (
@@ -9,6 +10,21 @@ _FLUX_KEYS = (
     "location",
     "month",
 )
+
+_MCEQ_KEYS = ("primary_model", "interaction_model", "atmosphere", "month")
+
+_DEFAULT_OUTPUT = "muons.hdf5"
+
+_EPILOG = """\
+example:
+  mute-sample --lab LNGS --overburden mountain --mountain lngs \\
+      --medium rock --density 2.72 \\
+      --volume sphere --radius 1000 --azimuth-offset 181 \\
+      --n-sample 1000000 --seed 42 -o lngs_muons.hdf5
+
+Every option is also a key of the YAML config file, written with underscores
+instead of dashes. A flag on the command line overrides the file.
+"""
 
 
 def _location(value):
@@ -23,7 +39,11 @@ def _location(value):
 
 
 def _defaults():
-    """Return the default value of every option, taken from the setters."""
+    """
+    Return the default value of every option, taken from the setters.
+
+    The seed is None, which means that _parse draws one.
+    """
 
     import mute.constants as mtc
 
@@ -48,19 +68,27 @@ def _defaults():
         "dimensions": list(mtsc.get_dimensions()),
         "azimuth_offset": mtsc.get_azimuth_offset(),
         "n_sample": mtsc.get_n_sample(),
-        "seed": mtsc.get_seed(),
-        "output": "muons.hdf5",
+        "seed": None,
+        "verbose": mtc.get_verbose(),
+        "output": _DEFAULT_OUTPUT,
     }
 
 
 def _build_parser():
     """Return the argument parser, grouped by where each option goes."""
 
+    from importlib.metadata import version
+
+    import mute_sampler.constants as mtsc
+
     parser = argparse.ArgumentParser(
         prog="mute-sample",
-        description="Generate underground muons from the MUTE flux.",
+        description="Sample underground muons from the MUTE flux.",
+        epilog=_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("config", nargs="?", help="A YAML file of options.")
+    parser.add_argument("--version", action="version", version=version("mute_sampler"))
 
     site = parser.add_argument_group(
         "site", "The laboratory and the rock above it. Passed to MUTE."
@@ -79,10 +107,14 @@ def _build_parser():
 
     flux = parser.add_argument_group(
         "surface flux",
-        "Passed to MUTE. The MCEq options are ignored when the model is "
+        "Passed to MUTE. The MCEq options are rejected when the model is "
         "daemonflux, which fixes the primary and interaction models itself.",
     )
-    flux.add_argument("--model", help="Either daemonflux or mceq.")
+    flux.add_argument(
+        "--model",
+        help="Either daemonflux or mceq. The default here is daemonflux, "
+        "although MUTE's own default is mceq.",
+    )
     flux.add_argument(
         "--primary-model",
         help="The primary cosmic ray flux model in MCEq, such as gsf, h3a or gst3.",
@@ -107,18 +139,64 @@ def _build_parser():
     sampler = parser.add_argument_group(
         "sampler", "The sampling surface and the run. Specific to mute_sampler."
     )
-    sampler.add_argument("--volume", choices=["sphere", "cuboid"])
-    sampler.add_argument("--radius", type=float, help="In [cm].")
-    sampler.add_argument("--dimensions", type=float, nargs=3, help="In [cm].")
-    sampler.add_argument("--azimuth-offset", type=float, help="In [degrees].")
-    sampler.add_argument("--n-sample", type=int, help="The number of muons.")
-    sampler.add_argument("--seed", type=int)
+    sampler.add_argument(
+        "--volume",
+        choices=["sphere", "cuboid"],
+        help=f"The shape of the sampling surface (default: {mtsc.get_volume()}).",
+    )
+    sampler.add_argument(
+        "--radius",
+        type=float,
+        help=f"In [cm], for a sphere (default: {mtsc.get_radius():g}).",
+    )
+    sampler.add_argument(
+        "--dimensions",
+        type=float,
+        nargs=3,
+        help="In [cm], for a cuboid (default: {0}).".format(
+            " ".join(f"{d:g}" for d in mtsc.get_dimensions())
+        ),
+    )
+    sampler.add_argument(
+        "--azimuth-offset",
+        type=float,
+        help="In [degrees], from the map azimuth to the simulation one "
+        f"(default: {mtsc.get_azimuth_offset():g}). The default is almost "
+        "certainly wrong for a real geometry; see the documentation.",
+    )
+    sampler.add_argument(
+        "--n-sample",
+        type=int,
+        help=f"The number of muons (default: {mtsc.get_n_sample()}).",
+    )
+    sampler.add_argument(
+        "--seed",
+        type=int,
+        help="The seed of the random number generator. Drawn at random when "
+        "it is not given, and always written to the output header.",
+    )
 
     output = parser.add_argument_group("output")
     output.add_argument(
         "-o",
         "--output",
-        help="The file to write. The suffix selects the format.",
+        help="The file to write. The suffix selects the format "
+        f"(default: {_DEFAULT_OUTPUT}).",
+    )
+    output.add_argument(
+        "-v",
+        "--verbose",
+        type=int,
+        choices=[0, 1, 2],
+        help="How much MUTE and the sampler report (default: 2).",
+    )
+    output.add_argument(
+        "-q",
+        "--quiet",
+        action="store_const",
+        const=0,
+        dest="verbose",
+        help="The same as --verbose 0.",
     )
 
     return parser
@@ -130,7 +208,12 @@ def _parse(argv):
 
     A flag overrides the config file, so a scan over a seed or a density is a
     loop in the shell and needs no edited file.
+
+    An unset seed is drawn here, not in the sampler, so that the run reports it
+    and writes it to the header. Two runs are then independent by default.
     """
+
+    import secrets
 
     import yaml
 
@@ -157,6 +240,9 @@ def _parse(argv):
         if key != "config" and value is not None:
             options[key] = value
 
+    if options["seed"] is None:
+        options["seed"] = secrets.randbelow(2**32)
+
     return options
 
 
@@ -173,6 +259,24 @@ def _apply(options):
 
     import mute_sampler.constants as mtsc
 
+    if options["overburden"] == "mountain" and options["mountain"] is None:
+        msg = "A mountain overburden needs a profile. Pass --mountain."
+        raise ValueError(msg)
+
+    if options["model"] == "daemonflux":
+        named = sorted(key for key in _MCEQ_KEYS if options[key] is not None)
+
+        if named:
+            flags = ", ".join("--" + key.replace("_", "-") for key in named)
+            msg = (
+                f"daemonflux refuses the MCEq options {flags}. "
+                "It fixes the primary and interaction models itself. "
+                "Remove them, or pass --model mceq."
+            )
+            raise ValueError(msg)
+
+    mtc.set_verbose(options["verbose"])
+
     mtc.set_output(False)
 
     mtc.set_lab(options["lab"])
@@ -181,17 +285,9 @@ def _apply(options):
     mtc.set_reference_density(options["density"])
 
     if options["overburden"] == "mountain":
-        if options["mountain"] is None:
-            msg = "A mountain overburden needs a profile. Pass --mountain."
-            raise ValueError(msg)
-
         mtc.load_mountain(options["mountain"], scale=options["scale"])
 
     else:
-        # Scaling every slant depth is scaling the vertical depth, since
-        # X = X_v / cos(theta). This is how a density uncertainty enters a flat
-        # overburden, the way scale enters load_mountain for a mountain.
-
         mtc.set_vertical_depth(options["vertical_depth"] * options["scale"])
 
     mtsc.set_volume(options["volume"])
@@ -202,8 +298,37 @@ def _apply(options):
     mtsc.set_seed(options["seed"])
 
 
+def _describe(options):
+    """Return the lines that report the configuration a run resolved to."""
+
+    if options["overburden"] == "mountain":
+        site = "mountain {0}".format(options["mountain"])
+    else:
+        site = "flat, {0} km.w.e.".format(options["vertical_depth"])
+
+    if options["volume"] == "sphere":
+        surface = "sphere, radius {0:g} cm".format(options["radius"])
+    else:
+        surface = "cuboid, {0} cm".format(
+            " x ".join("{0:g}".format(d) for d in options["dimensions"])
+        )
+
+    return [
+        "lab          {0} ({1})".format(options["lab"], site),
+        "medium       {0}, {1} g cm^-3, slant depths scaled by {2:g}".format(
+            options["medium"], options["density"], options["scale"]
+        ),
+        "surface flux {0}".format(options["model"]),
+        "surface      {0}, azimuth offset {1:g} deg".format(
+            surface, options["azimuth_offset"]
+        ),
+        "sampling     {0} muons, seed {1}".format(options["n_sample"], options["seed"]),
+        "output       {0}".format(options["output"]),
+    ]
+
+
 def main(argv=None):
-    """Generate muons and write them to a file."""
+    """Sample muons and write them to a file."""
 
     from importlib.metadata import version
 
@@ -215,9 +340,13 @@ def main(argv=None):
 
     # Check the output format before the MUTE calculation, not after it
 
-    mtso.check_writable(options["output"])
+    mtso.check_format(options["output"])
 
     _apply(options)
+
+    if options["verbose"] > 0:
+        for line in _describe(options):
+            print(line)
 
     muons = mtss.sample_u_muons(**_flux_kwargs(options))
 
@@ -227,4 +356,8 @@ def main(argv=None):
 
     mtso.write(muons, options["output"], header=header)
 
-    print(f"Wrote {options['n_sample']} muons to {options['output']}.")
+    print(
+        "Wrote {0} muons to {1}, a live time of {2:.4g} s.".format(
+            options["n_sample"], options["output"], muons.live_time
+        )
+    )
