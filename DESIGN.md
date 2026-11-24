@@ -122,7 +122,7 @@ size used for vectorising.
 **The chunk size is a performance knob and must never change the output.** So a
 fixed number of uniforms is drawn per muon in a fixed order, up front, and the
 chunk size only decides how many muons are processed at a time
-(`sampling.py`, `_CHUNK_SIZE`). A seed plus a version then reproduces a file
+(`constants.py`, `_CHUNK_SIZE`). A seed plus a version then reproduces a file
 exactly.
 
 ## Provenance and conventions
@@ -177,7 +177,7 @@ docstring format and file naming, so a MUTE user has nothing new to learn.
 | checks | `assert` with a message that names the valid options |
 | docstrings | NumPy style, with units in square brackets |
 | units | MeV, degrees, km.w.e., g cm⁻³, and cm for positions |
-| imports | `mtc`, `mts`, `mtp`, `mtu`, and `mtsc`, `mtss` here |
+| imports | `mtc`, `mts`, `mtp`, `mtu`, and `mtsc`, `mtss`, `mtso` here |
 
 ### Scope
 

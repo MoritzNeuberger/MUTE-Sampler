@@ -19,7 +19,7 @@ pip install git+https://github.com/mneuberger/mute_sampler
 ```bash
 mute-sample --lab LNGS --overburden mountain --mountain lngs \
     --medium rock --density 2.72 \
-    --volume sphere --radius 1000 \
+    --volume sphere --radius 1000 --azimuth-offset 181 \
     --n-sample 1000000 --seed 42 -o lngs_muons.hdf5
 ```
 
@@ -40,6 +40,7 @@ mtc.load_mountain("lngs")
 
 mtsc.set_volume("sphere")
 mtsc.set_radius(1000.0)
+mtsc.set_azimuth_offset(181.0)
 mtsc.set_n_sample(1000000)
 mtsc.set_seed(42)
 
@@ -47,10 +48,22 @@ muons = mtss.sample_u_muons(model="daemonflux")
 mtso.write(muons, "lngs_muons.hdf5", header={"lab": "LNGS"})
 ```
 
+`header` is written into the file and is what identifies the run later.
+
+Positions are relative to the centre of the sampling surface, and the angles
+are the direction a muon arrives from. See
+[coordinates and conventions](docs/usage.md#coordinates-and-conventions) before
+reading the muons into a simulation.
+
 ## Documentation
 
-Build it with `sphinx-build -M html docs docs/_build`, or read the sources in
-[docs/](docs/):
+Read it at <https://mute-sampler.readthedocs.io>, or read the sources in
+[docs/](docs/). To build it:
+
+```bash
+pip install -e ".[docs]"
+sphinx-build -M html docs docs/_build
+```
 
 | | |
 | --- | --- |

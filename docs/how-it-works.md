@@ -5,10 +5,14 @@ derivation, the checks and the rest of the figures.
 
 ## The sampling method
 
-The three numbers $(\phi, \theta, E)$ depend on each other. The slant depth
-depends on both angles, and the energy spectrum depends on the slant depth. To
-sample the joint distribution, the sampler uses the chain rule to factor it into
-three conditional distributions:
+An initial muon is defined by three numbers: the azimuth $\phi$ and the zenith angle $\theta$ it
+arrives from, and its energy $E$. The zenith angle is measured from the
+vertical, and the azimuth runs from the +x axis of the simulation towards +y.
+
+The three depend on each other. The slant depth depends on both angles, and the
+energy spectrum depends on the slant depth. To sample the joint distribution,
+the sampler uses the chain rule to factor it into three conditional
+distributions:
 
 $$p(\phi, \theta, E) = p(\phi)\; p(\theta \mid \phi)\; p(E \mid \theta, \phi)$$
 
@@ -34,12 +38,12 @@ intensity rescaled. A cuboid departs from that: see [below](#the-sampling-surfac
 
 ### The three steps
 
-1. **Azimuth**, from the weights integrated over $\cos\theta$. Piecewise linear,
+1. Azimuth, from the weights integrated over $\cos\theta$. Piecewise linear,
    so the inverse is the quadratic formula.
-2. **Zenith, given that azimuth.** The azimuth falls between two columns of the
+2. Zenith, given that azimuth. The azimuth falls between two columns of the
    map and the conditional is their blend, sampled by picking one column with
    the right probability and inverting it.
-3. **Energy, given that direction.** The slant depth comes from a bilinear
+3. Energy, given that direction. The slant depth comes from a bilinear
    interpolation of the map. The energy is sampled from the tensor at that slant depth and zenith.
 
 {doc}`/notebooks/example_sampling_method` takes each step through both a distribution and a single fixed
@@ -65,11 +69,11 @@ direction of the muon.
 ![Angular distributions for the two surfaces](../examples/figs/surfaces_angles.png)
 
 A cuboid favours directions that see a large face. This is the real geometric
-acceptance, but it does mean the generated angles are no longer MUTE's, so
+acceptance, but it does mean the sampled angles are no longer MUTE's, so
 comparisons to it need the sphere, which leaves the angular distribution
 unchanged.
 
-{doc}`/notebooks/example_generation_surfaces` illustrates sampling surfaces and the effect on the angular distribution.
+{doc}`/notebooks/example_sampling_surfaces` illustrates sampling surfaces and the effect on the angular distribution.
 
 ## Validation
 
@@ -94,8 +98,7 @@ over 0 to 359 degrees and never counts the cell that wraps back to 0.
 
 ![Azimuthal distribution against MUSUN](../examples/figs/validation_musun_azimuth.png)
 
-Traced from [^1]. Both traced curves are MUSUN output. The sampling surface dimensions are not
-given in the paper, so the comparison is only qualitative.
+Traced from [^1]. Both traced curves are MUSUN output. The sampling surface dimensions are not given in the paper, meaning this comparison is only qualitative.
 
 {doc}`/notebooks/example_validation` produces every number and figure above.
 
@@ -108,23 +111,23 @@ the spectra can also be affected.
 ![The rock density scan, energy](../examples/figs/scan_rock_energy.png)
 
 Varying the rock density of LNGS according to the quoted uncertainty of
-±0.05 g cm⁻³, the rate changes by 19 %, while the energy spectrum varies by
-±1.4 % above 1 TeV.
+±0.05 g cm⁻³, the rate changes by −8.9 % to +9.8 %, while the energy spectrum
+varies by ∓1.4 % above 1 TeV.
 
 ![The daemonflux uncertainty, energy](../examples/figs/scan_daemonflux_energy.png)
 
 Varying the daemonflux input according to its uncertainty band, the rate changes
-by ±3.3 %, and the energy spectrum by about 4 % above 1 TeV.
+by ±3.3 %, and the energy spectrum by −4.2 % to +3.9 % above 1 TeV.
 
 ![The primary model scan, energy](../examples/figs/scan_primary_energy.png)
 
 Varying the primary model, the rate drops by 19 % to 24 % with respect to
-daemonflux, while the energy spectrum varies from −9 % to +5 % above 1 TeV.
+daemonflux, while the energy spectrum varies by −9.2 % to +4.9 % above 1 TeV.
 
 ![The interaction model scan, energy](../examples/figs/scan_interaction_energy.png)
 
 Varying the hadronic interaction model, the rate drops by 14 % to 26 % with
-respect to daemonflux, while the energy spectrum stays within −1 % to +2 %
+respect to daemonflux, while the energy spectrum stays within −1.1 % to +2.4 %
 above 1 TeV.
 
 Below 1 TeV every variation leaves the spectrum within 1 %. The high energy

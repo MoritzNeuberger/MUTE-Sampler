@@ -17,7 +17,7 @@ See [](usage.md#installation).
 ```bash
 mute-sample --lab LNGS --overburden mountain --mountain lngs \
     --medium rock --density 2.72 \
-    --volume sphere --radius 1000 \
+    --volume sphere --radius 1000 --azimuth-offset 181 \
     --n-sample 1000000 --seed 42 -o lngs_muons.hdf5
 ```
 
@@ -38,12 +38,19 @@ mtc.load_mountain("lngs")
 
 mtsc.set_volume("sphere")
 mtsc.set_radius(1000.0)
+mtsc.set_azimuth_offset(181.0)
 mtsc.set_n_sample(1000000)
 mtsc.set_seed(42)
 
 muons = mtss.sample_u_muons(model="daemonflux")
 mtso.write(muons, "lngs_muons.hdf5", header={"lab": "LNGS"})
 ```
+
+`header` is written into the file and is what identifies the run later.
+
+Read [](usage.md#coordinates-and-conventions) before reading the muons into a
+simulation. Positions are relative to the centre of the sampling surface, and
+the angles are the direction a muon arrives from.
 
 ## Citation
 
@@ -79,7 +86,7 @@ api/index
 :caption: Notebooks
 
 notebooks/example_sampling_method
-notebooks/example_generation_surfaces
+notebooks/example_sampling_surfaces
 notebooks/example_validation
 notebooks/example_input_scans
 ```
