@@ -5,10 +5,10 @@
 Sample underground muons from [MUTE](https://github.com/wjwoodley/mute), for
 example as input to a particle transport simulation such as Geant4 or FLUKA.
 
-MUTE calculates the intensity per direction, a spectrum per slant depth, and a
-total rate. For a simulation, individual muons have to be sampled from those
-distributions. MUTE-Sampler draws them, and writes a file carrying the rate
-needed to turn a count back into a live time.
+Using MUTE one can calculate the intensity per direction, an energy spectrum per slant depth, and a
+total rate. For a third-party simulation, individual muons have to be sampled from those
+distributions. MUTE-Sampler draws them and writes them to file which also carrying the 
+corresponding exposure time.
 
 ## Install
 
