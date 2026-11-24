@@ -1,5 +1,7 @@
 from __future__ import annotations
+
 from collections import namedtuple
+
 import numpy as np
 
 Muons = namedtuple(
@@ -16,6 +18,18 @@ Muons = namedtuple(
         "live_time",
     ),
 )
+
+Muons.__doc__ = """A sampled set of muons, and what is needed to normalise them."""
+Muons.position.__doc__ = "Start position on the sampling surface, (n, 3) in [cm]."
+Muons.direction.__doc__ = "Travel direction, (n, 3), a downward unit vector."
+Muons.energy.__doc__ = "Kinetic energy, (n,) in [MeV]."
+Muons.pdg.__doc__ = "PDG code, (n,). 13 for mu- and -13 for mu+."
+Muons.zenith.__doc__ = "Zenith angle arrived from, (n,) in [degrees], 0 is vertical."
+Muons.azimuthal.__doc__ = "Azimuth arrived from, (n,) in [degrees], simulation frame."
+Muons.slant_depth.__doc__ = "Slant depth traversed, (n,) in [km.w.e.]."
+Muons.normalisation.__doc__ = "Rate through the sampling surface, in [s^-1]."
+Muons.live_time.__doc__ = "Live time in [s] for this many muons."
+
 
 _MAX_SLANT_DEPTH = 14.0
 _LOG_ZERO = -800.0
@@ -138,11 +152,6 @@ def calc_u_ang_weights(force=False, **kwargs):
     import mute_sampler.constants as mtsc
 
     zenith, azimuthal, slant_depths, intensities = _calc_tables(force=force, **kwargs)
-
-    # The sampling surface sits in the simulation frame, so its projected area
-    # is taken at the azimuth the muon arrives from there. On the map grid it
-    # would describe a surface rotated by minus the offset. A sphere does not
-    # care, a cuboid does.
 
     a_perp = _calc_a_perp(
         zenith,
@@ -278,8 +287,6 @@ def _sample_log_linear(energies, f, u):
 
     target = u * cumulative[:, -1]
 
-    # searchsorted has no row-wise form, so count the edges below the target
-
     i = np.sum(cumulative[:, 1:] < target[:, None], axis=1)
 
     n_bin = content.shape[1]
@@ -316,8 +323,6 @@ def _column_content(zenith, weights):
 def _sample_azimuthal(azimuthal, column_content, u):
     """Return azimuth angles in [degrees] drawn from the marginal."""
 
-    # The azimuth is periodic, so close the grid before inverting
-
     x = np.append(azimuthal, azimuthal[0] + 360.0)
     f = np.append(column_content, column_content[0])
 
@@ -350,8 +355,6 @@ def _sample_zenith(
 
     column = np.where(u_pick * total < content_low, low, high)
 
-    # cos(zenith) decreases as zenith increases, so reverse it to invert
-
     cos_zenith = np.cos(np.radians(zenith))[::-1]
     reversed_weights = weights[::-1, :]
 
@@ -370,8 +373,6 @@ def _interpolate_slant_depths(zenith_grid, azimuthal_grid, table, zenith, azimut
     """Return the slant depth in [km.w.e.] at each sampled direction."""
 
     import scipy.interpolate as sciint
-
-    # Close the azimuth so that the interpolation wraps across 360 degrees
 
     closed = np.append(azimuthal_grid, azimuthal_grid[0] + 360.0)
     wrapped = np.concatenate([table, table[:, :1]], axis=1)
@@ -396,10 +397,9 @@ def _sample_energies(slant_depths, zenith, u, u_fluxes=None, force=False, **kwar
     an exponential inside each energy bin.
     """
 
-    import scipy.interpolate as sciint
-
     import mute.constants as mtc
     import mute.underground as mtu
+    import scipy.interpolate as sciint
 
     import mute_sampler.constants as mtsc
 
@@ -529,24 +529,30 @@ def sample_u_muons(force=False, **kwargs):
         across calls, such as in a scan over a systematic.
 
     model : str in {"daemonflux", "mceq"}, optional (default: "daemonflux")
-        The model to use to calculate surface fluxes.
+        The model to use to calculate surface fluxes. The four MCEq options
+        below are rejected by daemonflux, which fixes the primary and
+        interaction models itself.
+
+    primary_model : str, optional (default: None)
+        The primary cosmic ray flux model, such as "gsf", "h3a" or "gst3".
+
+    interaction_model : str, optional (default: None)
+        The hadronic interaction model, such as "sibyll23c" or "qgsjetii04".
+
+    atmosphere : str, optional (default: None)
+        "msis00" for seasonal variations, "corsika" otherwise.
+
+    location : str or tuple, optional (default: None)
+        A name such as "USStd", or a (latitude, longitude) pair in [degrees].
 
     month : str, optional (default: None)
         The month for which to calculate the surface fluxes.
 
     Returns
     -------
-    muons : NamedTuple
-        muons.position : NumPy ndarray of shape (n, 3) in [cm].
-        muons.direction : NumPy ndarray of shape (n, 3), unit vectors pointing
-        down.
-        muons.energy : NumPy ndarray of shape (n,) in [MeV], kinetic.
-        muons.pdg : NumPy ndarray of shape (n,), 13 for mu- and -13 for mu+.
-        muons.zenith : NumPy ndarray of shape (n,) in [degrees].
-        muons.azimuthal : NumPy ndarray of shape (n,) in [degrees].
-        muons.slant_depth : NumPy ndarray of shape (n,) in [km.w.e.].
-        muons.normalisation : float, the rate through the volume in [s^-1].
-        muons.live_time : float, the live time in [s] for this many muons.
+    muons : Muons
+        The sampled muons. See :class:`Muons` for the fields, their units and
+        the frame they are in.
     """
 
     import mute.constants as mtc
@@ -563,26 +569,23 @@ def sample_u_muons(force=False, **kwargs):
     n_sample = mtsc.get_n_sample()
     rng = np.random.default_rng(mtsc.get_seed())
 
-    # Draw every uniform up front, in a fixed order, so that the chunk size is a
-    # performance knob and never changes the output
-
     u = rng.random((n_sample, 4))
 
     column_content = _column_content(zenith_grid, weights)
 
-    azimuthal = _sample_azimuthal(azimuthal_grid, column_content, u[:, 0])
+    azimuthal_map = _sample_azimuthal(azimuthal_grid, column_content, u[:, 0])
     zenith = _sample_zenith(
         zenith_grid,
         weights,
         column_content,
         azimuthal_grid,
-        azimuthal,
+        azimuthal_map,
         u[:, 1],
         u[:, 2],
     )
 
     slant_depth = _interpolate_slant_depths(
-        zenith_grid, azimuthal_grid, slant_depth_table, zenith, azimuthal
+        zenith_grid, azimuthal_grid, slant_depth_table, zenith, azimuthal_map
     )
 
     energy = _sample_energies(slant_depth, zenith, u[:, 3], force=force, **kwargs)
@@ -591,7 +594,7 @@ def sample_u_muons(force=False, **kwargs):
 
     pdg = np.where(rng.random(n_sample) < 1.0 / (1.0 + mtsc._CHARGE_RATIO), 13, -13)
 
-    azimuthal = np.mod(azimuthal + mtsc.get_azimuth_offset(), 360.0)
+    azimuthal = np.mod(azimuthal_map + mtsc.get_azimuth_offset(), 360.0)
     direction = _directions(zenith, azimuthal)
     position = _sample_positions(
         direction,
