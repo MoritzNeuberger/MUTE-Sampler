@@ -1,19 +1,23 @@
 [build-system]
-requires = ["setuptools>=64"]
+# setuptools>=77 for the PEP 639 licence expression below. setuptools-scm
+# takes the version from the git tag.
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mute_sampler"
-version = "0.1.0"
+# The version is the git tag. See [tool.setuptools_scm] below.
+dynamic = ["version"]
 description = "Sample underground muons from MUTE predictions"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "BSD-3-Clause" }
+license = "BSD-3-Clause"
 authors = [{ name = "Moritz Neuberger", email = "moritz.neuberger@tum.de" }]
+keywords = ["muons", "cosmic rays", "underground", "mute", "geant4"]
+# A licence classifier is not allowed beside the licence expression above.
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: BSD License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
@@ -66,9 +70,17 @@ mute-sample = "mute_sampler.cli:main"
 Homepage = "https://github.com/MoritzNeuberger/MUTE-Sampler"
 Documentation = "https://mute-sampler.readthedocs.io"
 Issues = "https://github.com/MoritzNeuberger/MUTE-Sampler/issues"
+# The release notes are the changelog.
+Changelog = "https://github.com/MoritzNeuberger/MUTE-Sampler/releases"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# An empty table switches setuptools-scm on. The version comes from the git
+# tag, so the tag and the released version cannot disagree. A build without
+# the tags gives a version such as 0.1.dev1+g1e8412c, which is why every
+# checkout that builds the package fetches them.
+[tool.setuptools_scm]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

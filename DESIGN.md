@@ -241,10 +241,28 @@ would make each a strong test of the other.
 
 ## Not built yet
 
-- **A release.** No tag, nothing on PyPI, and no `CHANGELOG.md` or
-  `CITATION.cff`, so there is nothing to cite for this package itself.
+- **A DOI.** `CITATION.cff` cites the repository and the version. A Zenodo DOI
+  takes one more line in that file when it exists.
+- **conda-forge.** MUTE itself is not on conda-forge, so a recipe for this
+  package has nothing to depend on.
+- **`CHANGELOG.md`.** The release notes on GitHub are the changelog.
 - **`CONTRIBUTING.md`.** `docs/usage.md` carries the development commands for
   now.
+
+## The release
+
+`setuptools-scm` takes the version from the git tag, so the tag and the
+released version cannot disagree. `.github/workflows/release.yml` builds the
+files when a GitHub release is published, checks them, and uploads them to
+PyPI with a trusted publisher, which needs no stored token. A manual run of
+the same workflow builds and checks but does not upload.
+
+`MANIFEST.in` prunes `examples` and `docs` from the source distribution.
+`setuptools-scm` otherwise packs every tracked file, and the notebooks carry
+22 MB of figures.
+
+The version in `CITATION.cff` is set by hand for each release. It is the one
+number that the tag does not carry.
 
 ## Continuous integration and pre-commit
 

@@ -1,0 +1,6 @@
+# setuptools-scm puts every file that git tracks into the source
+# distribution. The notebooks carry their figures and are 22 MB, and the
+# notebooks under docs/ are symlinks into examples/, which does not survive
+# an unpacked archive. Both are on GitHub and in the documentation instead.
+prune examples
+prune docs

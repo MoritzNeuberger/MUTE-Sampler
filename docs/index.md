@@ -7,7 +7,7 @@ depth, and a total rate. For a simulation, individual muons have to be sampled f
 ## Install
 
 ```bash
-pip install git+https://github.com/MoritzNeuberger/MUTE-Sampler
+pip install mute_sampler
 ```
 
 See [](usage.md#installation).
@@ -54,18 +54,7 @@ the angles are the direction a muon arrives from.
 
 ## Citation
 
-MUTE asks for the following.
-
-> Please cite <https://inspirehep.net/literature/1927720> for MUTE v1-2 and
-> <https://inspirehep.net/literature/2799258> for MUTE v3.
->
-> The current version of MUTE can be cited with the
-> [Zenodo DOI](https://zenodo.org/record/5791812).
->
-> The citations for the models and propagation tools used by MUTE can be found
-> in the [MCEq](https://github.com/afedynitch/MCEq#please-cite-our-work) and
-> [PROPOSAL](https://github.com/tudo-astroparticlephysics/PROPOSAL#how-to-cite-proposal)
-> documentation.
+Cite MUTE-Sampler, MUTE and the mountain map. See [](citation.md).
 
 ## AI disclosure
 
@@ -79,6 +68,7 @@ first, reviewed line by line and rewritten by hand. See
 usage
 how-it-works
 api/index
+citation
 ```
 
 ```{toctree}

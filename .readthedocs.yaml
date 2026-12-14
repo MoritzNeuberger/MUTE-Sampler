@@ -5,7 +5,14 @@ build:
   tools:
     python: "3.12"
   jobs:
+    post_checkout:
+      # Read the Docs clones shallow and without the tags, and setuptools-scm
+      # needs them. Without this the title reads "0.1.dev1+g1e8412c".
+      - git fetch --unshallow || true
+      - git fetch --tags || true
     post_create_environment:
+      # `pip install --group` needs pip 25.1 or newer.
+      - python -m pip install --upgrade pip
       # The docs stack. Kept in [dependency-groups] docs so that it can be
       # installed without the runtime dependencies of the package.
       - python -m pip install --group docs

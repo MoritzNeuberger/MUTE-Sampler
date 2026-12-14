@@ -2,7 +2,11 @@
 
 ## Installation
 
-Not on PyPI yet, so install from the repository:
+```bash
+pip install mute_sampler
+```
+
+For the version that is not released yet, install from the repository:
 
 ```bash
 pip install git+https://github.com/MoritzNeuberger/MUTE-Sampler

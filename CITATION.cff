@@ -1,0 +1,71 @@
+cff-version: 1.2.0
+title: MUTE-Sampler
+message: >-
+  If you use this software, cite it as below. Cite MUTE as well, because
+  MUTE-Sampler samples from what MUTE calculates.
+type: software
+authors:
+  - given-names: Moritz
+    family-names: Neuberger
+    email: moritz.neuberger@tum.de
+    affiliation: Technical University of Munich
+    orcid: "https://orcid.org/0009-0001-8471-9076"
+repository-code: "https://github.com/MoritzNeuberger/MUTE-Sampler"
+url: "https://mute-sampler.readthedocs.io"
+abstract: >-
+  Sample individual underground muons from MUTE predictions, as input to a
+  particle transport simulation such as Geant4 or FLUKA. The output carries
+  the muon rate through the sampling surface, which turns a count in the
+  simulation back into a live time.
+keywords:
+  - muons
+  - cosmic rays
+  - underground
+  - mute
+  - geant4
+license: BSD-3-Clause
+# The version and the date are set by hand for each release.
+version: 0.1.0
+date-released: "2026-12-15"
+references:
+  - type: article
+    title: On the Accuracy of Underground Muon Intensity Calculations
+    authors:
+      - given-names: Anatoli
+        family-names: Fedynitch
+      - given-names: William
+        family-names: Woodley
+      - given-names: Marie-Cecile
+        family-names: Piro
+    journal: The Astrophysical Journal
+    volume: 928
+    issue: 1
+    start: 27
+    year: 2022
+    doi: 10.3847/1538-4357/ac5027
+  - type: article
+    title: Cosmic ray muons in laboratories deep underground
+    authors:
+      - given-names: William
+        family-names: Woodley
+      - given-names: Anatoli
+        family-names: Fedynitch
+      - given-names: Marie-Cécile
+        family-names: Piro
+    journal: Physical Review D
+    volume: 110
+    issue: 6
+    start: 63006
+    year: 2024
+    doi: 10.1103/PhysRevD.110.063006
+  - type: software
+    title: MUTE
+    authors:
+      - given-names: William
+        family-names: Woodley
+      - given-names: Anatoli
+        family-names: Fedynitch
+      - given-names: Marie-Cécile
+        family-names: Piro
+    repository-code: "https://github.com/wjwoodley/mute"
+    doi: 10.5281/zenodo.5791812
