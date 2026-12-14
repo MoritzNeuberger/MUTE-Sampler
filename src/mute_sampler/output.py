@@ -14,7 +14,7 @@ _TSV_ROW = "{0:9d}{1:3d}{2:10.1f}{3:8.1f}{4:8.1f}{5:8.1f}{6:10.6f}{7:10.6f}{8:10
 _TSV_MAX_POSITION = 99999.9
 
 
-_SUFFIXES = (".dat", ".tsv", ".h5", ".hdf5")
+_SUFFIXES = (".dat", ".tsv", ".csv", ".h5", ".hdf5")
 
 
 def check_format(file_name):
@@ -40,8 +40,8 @@ def write(muons, file_name, header=None):
 
     file_name : str or pathlib.Path
         The file to write. The suffix selects the format. Options: ".dat" and
-        ".tsv" for the nine column text format, and ".hdf5" or ".h5" for
-        the Geant4 ntuple layout.
+        ".tsv" for the nine column text format, ".csv" for the comma separated
+        format, and ".hdf5" or ".h5" for the Geant4 ntuple layout.
 
     header : dict, optional
         The configuration of the run. The normalisation and the live time are
@@ -59,6 +59,9 @@ def write(muons, file_name, header=None):
 
     if suffix in (".dat", ".tsv"):
         _write_tsv(muons, file_name, header)
+
+    elif suffix == ".csv":
+        _write_csv(muons, file_name, header)
 
     else:
         _write_hdf5(muons, file_name, header)
@@ -81,7 +84,8 @@ def _write_tsv(muons, file_name, header):
         raise ValueError(
             f"A position of {worst:.1f} cm does not fit the fixed width columns of "
             f"this format, which hold up to +-{_TSV_MAX_POSITION} cm. Use a smaller "
-            'sampling surface, or write ".hdf5", which has no such limit.'
+            'sampling surface, or write ".csv" or ".hdf5". Neither format has this '
+            "limit."
         )
 
     code = np.where(muons.pdg == 13, _TSV_MU_MINUS, _TSV_MU_PLUS)
@@ -103,6 +107,37 @@ def _write_tsv(muons, file_name, header):
                 )
                 + "\n"
             )
+
+    with open(file_name.with_suffix(".yaml"), "w") as file_out:
+        yaml.safe_dump(header, file_out, sort_keys=False)
+
+
+def _write_csv(muons, file_name, header):
+    """
+    Write muons as comma separated columns with a name line on top.
+
+    The columns carry PDG codes and the units of the HDF5 format: [MeV] for the
+    energy and [m] for the positions. The header goes into a separate YAML file
+    beside the data.
+    """
+
+    import pandas as pd
+    import yaml
+
+    df = pd.DataFrame(
+        {
+            "pdg": muons.pdg,
+            "energy": muons.energy,
+            "x": muons.position[:, 0] / 100.0,
+            "y": muons.position[:, 1] / 100.0,
+            "z": muons.position[:, 2] / 100.0,
+            "px": muons.direction[:, 0],
+            "py": muons.direction[:, 1],
+            "pz": muons.direction[:, 2],
+        }
+    )
+
+    df.to_csv(file_name, index=False)
 
     with open(file_name.with_suffix(".yaml"), "w") as file_out:
         yaml.safe_dump(header, file_out, sort_keys=False)

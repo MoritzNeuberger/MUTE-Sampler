@@ -85,6 +85,66 @@ def test_tsv_writes_the_header_beside_the_data(tmp_path):
     np.testing.assert_allclose(result["live_time"], 8.0)
 
 
+def test_csv_has_a_name_line_and_eight_columns(tmp_path):
+
+    path = tmp_path / "muons.csv"
+    muons = _muons()
+
+    write(muons, path, header=_header())
+
+    lines = path.read_text().splitlines()
+
+    assert lines[0].split(",") == ["pdg", "energy", "x", "y", "z", "px", "py", "pz"]
+    assert len(lines) == 3
+
+    rows = [[float(v) for v in line.split(",")] for line in lines[1:]]
+
+    # PDG codes, not the legacy ones of the text format
+
+    assert [int(row[0]) for row in rows] == [13, -13]
+
+    # The units of the HDF5 format: MeV and m, not GeV and cm
+
+    np.testing.assert_allclose([row[1] for row in rows], muons.energy)
+    np.testing.assert_allclose(
+        [row[2:5] for row in rows], muons.position / 100.0, atol=1e-9
+    )
+    np.testing.assert_allclose([row[5:8] for row in rows], muons.direction, atol=1e-9)
+
+
+def test_csv_writes_the_header_beside_the_data(tmp_path):
+
+    path = tmp_path / "muons.csv"
+
+    write(_muons(), path, header=_header())
+
+    sidecar = path.with_suffix(".yaml")
+
+    assert sidecar.exists()
+
+    result = yaml.safe_load(sidecar.read_text())
+
+    assert result["seed"] == 42
+    np.testing.assert_allclose(result["normalisation"], 0.25)
+    np.testing.assert_allclose(result["live_time"], 8.0)
+
+
+def test_csv_takes_a_position_the_text_columns_refuse(tmp_path):
+
+    # The fixed width limit of the text format does not apply here.
+
+    muons = _muons()._replace(
+        position=np.array([[10.0, -20.0, 500.0], [-1.0e6, 0.0, 0.0]])
+    )
+
+    path = tmp_path / "muons.csv"
+    write(muons, path)
+
+    result = float(path.read_text().splitlines()[2].split(",")[2])
+
+    np.testing.assert_allclose(result, -1.0e4)
+
+
 def test_hdf5_geant4_ntuple_layout(tmp_path):
 
     import h5py

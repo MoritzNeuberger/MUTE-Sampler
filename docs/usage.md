@@ -98,8 +98,8 @@ get the same muons again. Put `seed:` in the config file to fix it in advance.
 ### Output
 
 `-o`, `--output`. The suffix selects the format: `.dat` and `.tsv` for the nine
-text columns, `.hdf5` and `.h5` in the Geant4 ntuple layout. See
-[the output formats below](#output-formats).
+text columns, `.csv` for the comma separated columns, `.hdf5` and `.h5` in the
+Geant4 ntuple layout. See [the output formats below](#output-formats).
 
 ### Examples
 
@@ -146,8 +146,8 @@ Origin
 : Positions are relative to the centre of the sampling surface.
 
 Axes
-: The z axis points up. Positions are in cm in the text format and in m in
-  HDF5.
+: The z axis points up. Positions are in cm in the nine column text format,
+  and in m in CSV and in HDF5.
 
 Direction
 : The zenith angle θ and the azimuth φ are the direction a muon arrives from.
@@ -170,6 +170,7 @@ The suffix of the output file selects the format.
 | suffix | format |
 | --- | --- |
 | `.dat`, `.tsv` | nine fixed-width text columns (MUSUN convention) |
+| `.csv` | comma-separated columns with a name line |
 | `.hdf5`, `.h5` | HDF5 in the Geant4 ntuple layout |
 
 ### The tab-separated value (tsv) output
@@ -191,8 +192,27 @@ cannot go in the file. A second file `<name>.yaml` is written beside the data
 instead. It holds the settings, the normalisation and the live time.
 
 Each position field is eight characters wide, which holds ±99999.9 cm. A
-sampling surface larger than about 1 km does not fit. Write HDF5 instead, which
-has no such limit.
+sampling surface larger than about 1 km does not fit. Write CSV or HDF5
+instead. Neither format has this limit.
+
+### The comma-separated value (csv) output
+
+The first line holds the column names. One muon follows per line.
+
+| column | meaning | unit |
+| --- | --- | --- |
+| `pdg` | PDG code, 13 for mu- and -13 for mu+ | |
+| `energy` | kinetic energy | MeV |
+| `x`, `y`, `z` | position | m |
+| `px`, `py`, `pz` | unit momentum vector | |
+
+The columns carry the same numbers as the HDF5 output: PDG codes, MeV and
+metres. The text format above is the one that uses legacy codes, GeV and 
+centimetres.
+
+The run settings do not go in the file, because a reader of a CSV file does not
+expect a comment line. A second file `<name>.yaml` is written beside the data
+instead, as for the text format.
 
 ### The HDF5 output
 
@@ -230,7 +250,7 @@ To use the file in remage, give it the suffix `.hdf5`. remage does not accept
 
 ### Energy and charge
 
-The energy is the kinetic energy of the muon in both formats. MUTE propagates
+The energy is the kinetic energy of the muon in every format. MUTE propagates
 only negative muons, so it carries no charge information. The charge comes from
 a fixed ratio of 1.38, which gives a negative muon with probability
 $1/2.38 = 0.4202$. It is an internal constant, not a setting.
@@ -278,7 +298,7 @@ A fixed charge ratio
 
 `A position of ... cm does not fit the fixed width columns`
 : The text format holds ±99999.9 cm. Use a smaller sampling surface, or write
-  `.hdf5`.
+  `.csv` or `.hdf5`.
 
 The first run stops with a download error
 : MUTE fetches its data files on first use. The run needs network access once

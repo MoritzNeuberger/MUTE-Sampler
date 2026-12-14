@@ -131,7 +131,7 @@ exactly.
 
 `mtc.ENERGIES` is kinetic energy in MeV. MUTE proves it in
 `propagation._propagation_loop`, which adds the muon mass before handing the
-value to PROPOSAL, which wants total energy. Both output formats want kinetic
+value to PROPOSAL, which wants total energy. Every output format wants kinetic
 energy too, so the conversion is a change of unit and nothing more. The mass is
 not subtracted a second time.
 
