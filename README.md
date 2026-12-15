@@ -56,7 +56,7 @@ mtso.write(muons, "lngs_muons.hdf5", header={"lab": "LNGS"})
 
 Positions are relative to the centre of the sampling surface, and the angles
 are the direction a muon arrives from. See
-[coordinates and conventions](https://mute-sampler.readthedocs.io/en/stable/usage.html#coordinates-and-conventions)
+[coordinates and conventions](https://mute-sampler.readthedocs.io/page/usage.html#coordinates-and-conventions)
 before reading the muons into a simulation.
 
 ## Documentation
@@ -65,8 +65,8 @@ Read it at <https://mute-sampler.readthedocs.io>.
 
 | | |
 | --- | --- |
-| [usage](https://mute-sampler.readthedocs.io/en/stable/usage.html) | installation, every command line option, the output formats |
-| [how it works](https://mute-sampler.readthedocs.io/en/stable/how-it-works.html) | the sampling method, the surfaces, validation, systematics |
+| [usage](https://mute-sampler.readthedocs.io/page/usage.html) | installation, every command line option, the output formats |
+| [how it works](https://mute-sampler.readthedocs.io/page/how-it-works.html) | the sampling method, the surfaces, validation, systematics |
 | [examples/](https://github.com/MoritzNeuberger/MUTE-Sampler/tree/main/examples) | four notebooks: the method step by step, the surfaces, validation, input scans |
 
 ## AI disclosure
@@ -83,7 +83,7 @@ which follows the
 Cite MUTE-Sampler with the "Cite this repository" button above, which reads
 [CITATION.cff](https://github.com/MoritzNeuberger/MUTE-Sampler/blob/main/CITATION.cff).
 Give the version you used. See
-[the citation page](https://mute-sampler.readthedocs.io/en/stable/citation.html)
+[the citation page](https://mute-sampler.readthedocs.io/page/citation.html)
 for all three citations this work needs.
 
 MUTE asks for the following.
